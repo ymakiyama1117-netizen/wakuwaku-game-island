@@ -511,7 +511,27 @@ selected=engine?engine.go(i):wrap(i);label()
 }
 for(let i=0;i<N;i++){
 let b=document.createElement('button');b.innerHTML=glyph(i);b.setAttribute('aria-label',games[i][0]);b.title=games[i][0];
-b.onclick=()=>i===selected?openDetail():select(i);picker.append(b)
+// A quick tap immediately after a swipe may deliver pointerup without a click.
+// Switch once on touch release. Only a separate tap opens the newly selected island.
+let finger=null,handled=false;
+b.onpointerdown=e=>{
+if(!e.isPrimary)return;
+handled=false;
+finger=e.pointerType==='touch'?[e.pointerId,e.clientX,e.clientY]:null
+};
+b.onpointercancel=()=>{finger=null};
+b.onpointerup=e=>{
+if(!finger||finger[0]!==e.pointerId)return;
+const [,x,y]=finger;finger=null;
+if(i!==selected&&!gesture&&Math.hypot(x-e.clientX,y-e.clientY)<12){
+handled=true;select(i)
+}
+};
+b.onclick=e=>{
+if(handled&&e.detail!==0)return;
+i===selected?openDetail():select(i)
+};
+picker.append(b)
 }
 $('#prev').onclick=()=>select(selected-1);
 $('#next').onclick=()=>select(selected+1);
